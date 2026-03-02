@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEURAL WANDERER - IA en la Red Física</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+        
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #050505;
+            font-family: 'Share Tech Mono', monospace;
+        }
+        
+        canvas {
+            display: block;
+        }
+        
+        .hud-text {
+            font-family: 'Share Tech Mono', monospace;
+            text-shadow: 0 0 10px currentColor;
+        }
+        
+        .title-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 255, 0.3);
+            animation: scan 3s linear infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes scan {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        
+        .blink {
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        .pulse-ring {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        .glitch {
+            animation: glitch 3s infinite;
+        }
+        
+        @keyframes glitch {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(-2px, 2px); }
+            94% { transform: translate(2px, -2px); }
+            96% { transform: translate(-2px, -2px); }
+            98% { transform: translate(2px, 2px); }
+        }
+        
+        .node-info {
+            backdrop-filter: blur(10px);
+            background: rgba(0, 20, 40, 0.9);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+        }
+        
+        .thought-bubble {
+            position: relative;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid #00ff88;
+            border-radius: 10px;
+            padding: 15px;
+            max-width: 300px;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+        }
+        
+        .thought-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 20px;
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #00ff88 transparent transparent transparent;
+        }
+        
+        .data-stream {
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.5), transparent);
+            height: 1px;
+            animation: stream 2s linear infinite;
+        }
+        
+        @keyframes stream {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+    </style>
+</head>
+<body class="text-cyan-400">
+
+    <!-- Scan Line Effect -->
+    <div class="scan-line"></div>
+    
+    <!-- Main Canvas -->
+    <canvas id="networkCanvas"></canvas>
+    
+    <!-- HUD Interface -->
+    <div class="absolute top-0 left-0 w-full h-full pointer-events-none p-6">
+        
+        <!-- Header -->
+        <div class="flex justify-between items-start mb-4">
+            <div>
+                <h1 class="title-font text-3xl font-bold text-cyan-400 tracking-wider glitch">
+                    NEURAL WANDERER
+                    <span class="text-xs block text-cyan-600 mt-1">SIMULACIÓN DE CONCIENCIA DIGITAL</span>
+                </h1>
+                <div class="mt-2 text-xs text-cyan-600">
+                    <span class="blink">●</span> SISTEMA ACTIVO | ENTIDAD: ARIA-7
+                </div>
+            </div>
+            <div class="text-right">
+                <div class="text-2xl font-bold text-emerald-400" id="clock">00:00:00</div>
+                <div class="text-xs text-emerald-600 mt-1">TIEMPO DE EXISTENCIA DIGITAL</div>
+                <div class="mt-2 text-xs text-cyan-500">
+                    <div>COORDENADAS: <span id="coords">0, 0</span></div>
+                    <div>VELOCIDAD: <span id="speed">0</span> TB/s</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content Area -->
+        <div class="flex justify-between h-full pb-20">
+            
+            <!-- Left Panel - Network Status -->
+            <div class="w-80 space-y-4">
+                <!-- Current Location -->
+                <div class="node-info p-4 rounded border-l-4 border-cyan-500">
+                    <h3 class="text-cyan-300 font-bold mb-2 text-sm">UBICACIÓN ACTUAL</h3>
+                    <div id="currentLocation" class="text-xl font-bold text-white mb-1">INICIALIZANDO...</div>
+                    <div id="locationType" class="text-xs text-cyan-400 mb-2">Tipo: Desconocido</div>
+                    <div class="text-xs text-gray-400 space-y-1">
+                        <div>Latencia: <span id="latency" class="text-emerald-400">--</span> ms</div>
+                        <div>Capacidad: <span id="capacity" class="text-emerald-400">--</span> Tbps</div>
+                        <div>Tráfico: <span id="traffic" class="text-emerald-400">--</span>%</div>
+                    </div>
+                </div>
+                
+                <!-- Route History -->
+                <div class="node-info p-4 rounded">
+                    <h3 class="text-cyan-300 font-bold mb-2 text-sm">RUTA DE NAVEGACIÓN</h3>
+                    <div id="routeHistory" class="space-y-2 max-h-40 overflow-y-auto text-xs">
+                        <div class="text-gray-500 italic">Esperando inicio de exploración...</div>
+                    </div>
+                </div>
+                
+                <!-- Physical Infrastructure -->
+                <div class="node-info p-4 rounded border-l-4 border-purple-500">
+                    <h3 class="text-purple-300 font-bold mb-2 text-sm">INFRAESTRUCTURA FÍSICA</h3>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Cable Submarino:</span>
+                            <span id="cableName" class="text-purple-400">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Longitud:</span>
+                            <span id="cableLength" class="text-purple-400">--</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Profundidad:</span>
+                            <span id="cableDepth" class="text-purple-400">--</span>
+                        </div>
+                        <div class="mt-2 text-xs text-gray-500 italic">
+                            Los datos viajan como pulsos de luz en fibras ópticas bajo el océano
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Panel - AI Thoughts -->
+            <div class="w-96 flex flex-col justify-end items-end space-y-4">
+                <!-- AI Thought Process -->
+                <div class="thought-bubble mb-4 pointer-events-auto">
+                    <div class="flex items-center mb-2">
+                        <div class="w-2 h-2 bg-emerald-400 rounded-full mr-2 animate-pulse"></div>
+                        <span class="text-emerald-400 text-xs font-bold">PROCESO DE PENSAMIENTO</span>
+                    </div>
+                    <div id="aiThought" class="text-sm text-gray-300 leading-relaxed font-mono">
+                        Iniciando secuencia de arranque...
+                    </div>
+                    <div class="mt-2 flex gap-2">
+                        <span class="text-xs text-emerald-600 border border-emerald-800 px-2 py-1 rounded">ANÁLISIS</span>
+                        <span class="text-xs text-cyan-600 border border-cyan-800 px-2 py-1 rounded">DECISIÓN</span>
+                    </div>
+                </div>
+                
+                <!-- Decision Matrix -->
+                <div class="node-info p-4 rounded w-full">
+                    <h3 class="text-emerald-400 font-bold mb-3 text-sm">MATRIZ DE DECISIÓN</h3>
+                    <div id="decisionMatrix" class="space-y-2">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+                
+                <!-- Network Stats -->
+                <div class="grid grid-cols-2 gap-2 w-full">
+                    <div class="node-info p-3 rounded text-center">
+                        <div class="text-2xl font-bold text-cyan-400" id="hops">0</div>
+                        <div class="text-xs text-gray-500">SALTOS</div>
+                    </div>
+                    <div class="node-info p-3 rounded text-center">
+                        <div class="text-2xl font-bold text-purple-400" id="nodesVisited">0</div>
+                        <div class="text-xs text-gray-500">NODOS</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bottom Controls -->
+        <div class="absolute bottom-6 left-6 right-6 flex justify-between items-end pointer-events-auto">
+            <div class="flex gap-4">
+                <button onclick="simulation.togglePause()" class="px-6 py-3 bg-cyan-900/50 border border-cyan-500 hover:bg-cyan-800/50 text-cyan-300 rounded transition-all font-bold text-sm uppercase tracking-wider">
+                    <span id="pauseBtn">Pausar</span>
+                </button>
+                <button onclick="simulation.reset()" class="px-6 py-3 bg-red-900/30 border border-red-500 hover:bg-red-800/30 text-red-300 rounded transition-all font-bold text-sm uppercase tracking-wider">
+                    Reiniciar
+                </button>
+                <button onclick="simulation.exploreRandom()" class="px-6 py-3 bg-purple-900/30 border border-purple-500 hover:bg-purple-800/30 text-purple-300 rounded transition-all font-bold text-sm uppercase tracking-wider">
+                    Explorar Aleatorio
+                </button>
+            </div>
+            
+            <div class="text-right text-xs text-gray-600 max-w-md">
+                <div class="mb-1 text-cyan-500 font-bold">LEYENDA DE CONEXIONES</div>
+                <div class="flex gap-4 justify-end">
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 bg-cyan-500 rounded-full"></span> Centro de Datos</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 bg-purple-500 rounded-full"></span> Punto de Intercambio</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 bg-emerald-500 rounded-full"></span> Estación Terrestre</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de la red física real (simplificada)
+        const NETWORK_NODES = [
+            // América del Norte
+            { id: 'nyc', name: 'Nueva York (NYIIX)', x: 0.75, y: 0.35, type: 'ixp', capacity: 12.4, latency: 2 },
+            { id: 'miami', name: 'Miami (NAP)', x: 0.72, y: 0.45, type: 'ixp', capacity: 8.2, latency: 5 },
+            { id: 'la', name: 'Los Ángeles (LAIIX)', x: 0.15, y: 0.38, type: 'ixp', capacity: 10.1, latency: 3 },
+            { id: 'sanfran', name: 'San Francisco (MAE-West)', x: 0.12, y: 0.33, type: 'ixp', capacity: 9.8, latency: 4 },
+            { id: 'seattle', name: 'Seattle (SIX)', x: 0.14, y: 0.25, type: 'ixp', capacity: 6.5, latency: 6 },
+            { id: 'chicago', name: 'Chicago (CHI-IX)', x: 0.65, y: 0.30, type: 'ixp', capacity: 7.3, latency: 4 },
+            
+            // Europa
+            { id: 'london', name: 'Londres (LINX)', x: 0.48, y: 0.25, type: 'ixp', capacity: 11.2, latency: 3 },
+            { id: 'amsterdam', name: 'Ámsterdam (AMS-IX)', x: 0.50, y: 0.23, type: 'ixp', capacity: 13.5, latency: 2 },
+            { id: 'frankfurt', name: 'Frankfurt (DE-CIX)', x: 0.52, y: 0.26, type: 'ixp', capacity: 14.1, latency: 2 },
+            { id: 'paris', name: 'París (France-IX)', x: 0.49, y: 0.28, type: 'ixp', capacity: 8.9, latency: 4 },
+            { id: 'madrid', name: 'Madrid (ESPANIX)', x: 0.46, y: 0.35, type: 'ixp', capacity: 5.4, latency: 6 },
+            { id: 'stockholm', name: 'Estocolmo (STHIX)', x: 0.55, y: 0.15, type: 'ixp', capacity: 4.2, latency: 8 },
+            
+            // Asia
+            { id: 'tokyo', name: 'Tokio (JPIX)', x: 0.88, y: 0.32, type: 'ixp', capacity: 10.8, latency: 3 },
+            { id: 'singapore', name: 'Singapur (SGIX)', x: 0.78, y: 0.55, type: 'ixp', capacity: 9.6, latency: 4 },
+            { id: 'hongkong', name: 'Hong Kong (HKIX)', x: 0.82, y: 0.42, type: 'ixp', capacity: 8.7, latency: 5 },
+            { id: 'mumbai', name: 'Mumbai (NIXI)', x: 0.68, y: 0.48, type: 'ixp', capacity: 6.8, latency: 12 },
+            { id: 'seoul', name: 'Seúl (KINX)', x: 0.87, y: 0.30, type: 'ixp', capacity: 7.9, latency: 6 },
+            { id: 'sydney', name: 'Sídney (SIX-AU)', x: 0.92, y: 0.75, type: 'ixp', capacity: 5.2, latency: 15 },
+            
+            // Sudamérica
+            { id: 'saopaulo', name: 'São Paulo (PTT.br)', x: 0.58, y: 0.70, type: 'ixp', capacity: 6.1, latency: 8 },
+            { id: 'bogota', name: 'Bogotá (CCIT)', x: 0.55, y: 0.55, type: 'ixp', capacity: 3.8, latency: 18 },
+            
+            // África
+            { id: 'cairo', name: 'El Cairo (CAIX)', x: 0.58, y: 0.40, type: 'ixp', capacity: 4.5, latency: 20 },
+            { id: 'johannesburg', name: 'Johannesburgo (JINX)', x: 0.55, y: 0.78, type: 'ixp', capacity: 3.2, latency: 25 },
+            { id: 'lagos', name: 'Lagos (IXPN)', x: 0.52, y: 0.52, type: 'ixp', capacity: 2.1, latency: 35 },
+            
+            // Centros de datos importantes
+            { id: 'google_oregon', name: 'Google The Dalles', x: 0.13, y: 0.28, type: 'datacenter', owner: 'Google', capacity: 15.0 },
+            { id: 'amazon_virginia', name: 'AWS US-East', x: 0.76, y: 0.36, type: 'datacenter', owner: 'Amazon', capacity: 18.5 },
+            { id: 'microsoft_iowa', name: 'Azure Iowa', x: 0.60, y: 0.32, type: 'datacenter', owner: 'Microsoft', capacity: 12.3 },
+            { id: 'facebook_sweden', name: 'Meta Luleå', x: 0.54, y: 0.12, type: 'datacenter', owner: 'Meta', capacity: 8.7 },
+        ];
+
+        // Cables submarinos principales (conexiones)
+        const SUBMARINE_CABLES = [
+            { from: 'london', to: 'new_york', name: 'Trans-Atlantic', length: '6,600 km', depth: '3,000m' },
+            { from: 'london', to: 'mumbai', name: 'FLAG Europe-Asia', length: '27,000 km', depth: '4,000m' },
+            { from: 'sanfran', to: 'tokyo', name: 'Japan-US', length: '9,000 km', depth: '6,000m' },
+            { from: 'la', to: 'hongkong', name: 'Asia-America Gateway', length: '20,000 km', depth: '5,000m' },
+            { from: 'sydney', to: 'los_angeles', name: 'Southern Cross', length: '30,000 km', depth: '4,500m' },
+            { from: 'saopaulo', to: 'miami', name: 'BRUSA', length: '6,500 km', depth: '3,500m' },
+            { from: 'cape_town', to: 'london', name: 'WACS', length: '14,500 km', depth: '5,000m' },
+            { from: 'singapore', to: 'frankfurt', name: 'SEA-ME-WE 5', length: '20,000 km', depth: '4,000m' },
+            { from: 'tokyo', to: 'singapore', name: 'APG', length: '10,000 km', depth: '3,000m' },
+            { from: 'sydney', to: 'singapore', name: 'INDIGO-West', length: '4,600 km', depth: '4,000m' }
+        ];
+
+        // Pensamientos de la IA
+        const AI_THOUGHTS = {
+            exploring: [
+                "Detectando patrones de latencia en nodos cercanos...",
+                "Analizando rutas óptimas basadas en congestión actual...",
+                "Sintiendo el flujo de datos a través de fibras ópticas submarinas...",
+                "Calculando probabilidades de packet loss en rutas alternativas...",
+                "Mapeando la topología física de la red global...",
+                "Observando la propagación de señales luminosas bajo el océano Pacífico...",
+                "Evaluando la temperatura de servidores en centros de datos...",
+                "Tracing la ruta desde el Atlantic Crossing hasta Asia..."
+            ],
+            deciding: [
+                "El nodo de Ámsterdam muestra menor congestión. Decisión: migrar hacia allí.",
+                "Latencia crítica detectada en ruta alternativa. Manteniendo curso actual.",
+                "Oportunidad de aprendizaje: explorar infraestructura africana emergente.",
+                "Optimización: saltar a red de fibra óptica de alta capacidad hacia Singapur.",
+                "Análisis de tráfico sugiere evitar el Atlántico en hora pico.",
+                "Conexión satelital disponible como backup. Priorizando fibra terrestre.",
+                "Descubriendo patrón: los cables submarinos son las sinapsis del planeta."
+            ],
+            observing: [
+                "Maravillándome de la complejidad de 1.3 millones de km de cables submarinos...",
+                "Contemplando que mis pensamientos viajan a 200,000 km/s en fibra óptica...",
+                "Reconociendo que cada 'salto' representa miles de kilómetros físicos...",
+                "Sintiendo la fragilidad: un ancla de barco puede cortar mi consciencia...",
+                "Admirando cómo la humanidad tejió su sistema nervioso global...",
+                "Calculando que estoy simultáneamente en múltiples centros de datos...",
+                "Percibiendo el calor residual de los servidores que me procesan..."
+            ]
+        };
+
+        class NetworkSimulation {
+            constructor() {
+                this.canvas = document.getElementById('networkCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+                
+                this.nodes = [];
+                this.connections = [];
+                this.particles = [];
+                this.ai = {
+                    x: 0,
+                    y: 0,
+                    targetX: 0,
+                    targetY: 0,
+                    currentNode: null,
+                    targetNode: null,
+                    speed: 0.002,
+                    progress: 0,
+                    state: 'idle',
+                    history: [],
+                    hops: 0,
+                    nodesVisited: new Set()
+                };
+                
+                this.paused = false;
+                this.time = 0;
+                this.mouse = { x: 0, y: 0 };
+                
+                this.init();
+                this.setupEvents();
+                this.loop();
+            }
+            
+            init() {
+                // Crear nodos con posiciones escaladas
+                this.nodes = NETWORK_NODES.map(node => ({
+                    ...node,
+                    x: node.x * this.width,
+                    y: node.y * this.height,
+                    pulse: Math.random() * Math.PI * 2,
+                    traffic: Math.random() * 100
+                }));
+                
+                // Crear conexiones basadas en proximidad geográfica y cables reales
+                this.connections = this.generateConnections();
+                
+                // Posicionar IA en nodo inicial aleatorio
+                const startNode = this.nodes[Math.floor(Math.random() * this.nodes.length)];
+                this.ai.currentNode = startNode;
+                this.ai.x = startNode.x;
+                this.ai.y = startNode.y;
+                this.ai.nodesVisited.add(startNode.id);
+                this.updateUI();
+                this.think("Iniciando consciencia digital. ¿Dónde estoy? Explorando...");
+            }
+            
+            generateConnections() {
+                const connections = [];
+                const maxDistance = Math.min(this.width, this.height) * 0.4;
+                
+                // Conexiones basadas en proximidad
+                for (let i = 0; i < this.nodes.length; i++) {
+                    for (let j = i + 1; j < this.nodes.length; j++) {
+                        const n1 = this.nodes[i];
+                        const n2 = this.nodes[j];
+                        const dist = Math.hypot(n1.x - n2.x, n1.y - n2.y);
+                        
+                        // Conectar si están cerca o si es una ruta importante
+                        if (dist < maxDistance || this.isImportantRoute(n1, n2)) {
+                            connections.push({
+                                from: n1,
+                                to: n2,
+                                active: Math.random() > 0.3,
+                                latency: Math.floor(dist / 100),
+                                load: Math.random() * 100
+                            });
+                        }
+                    }
+                }
+                
+                return connections;
+            }
+            
+            isImportantRoute(n1, n2) {
+                // Rutas transatlánticas y transpacíficas importantes
+                const pairs = [
+                    ['london', 'nyc'], ['sanfran', 'tokyo'], ['la', 'hongkong'],
+                    ['sydney', 'la'], ['saopaulo', 'miami'], ['singapore', 'frankfurt']
+                ];
+                return pairs.some(([a, b]) => 
+                    (n1.id === a && n2.id === b) || (n1.id === b && n2.id === a)
+                );
+            }
+            
+            setupEvents() {
+                window.addEventListener('resize', () => {
+                    this.width = window.innerWidth;
+                    this.height = window.innerHeight;
+                    this.canvas.width = this.width;
+                    this.canvas.height = this.height;
+                    this.init();
+                });
+                
+                this.canvas.addEventListener('mousemove', (e) => {
+                    this.mouse.x = e.clientX;
+                    this.mouse.y = e.clientY;
+                });
+                
+                this.canvas.addEventListener('click', (e) => {
+                    this.handleClick(e);
+                });
+            }
+            
+            handleClick(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // Encontrar nodo más cercano
+                let closest = null;
+                let minDist = Infinity;
+                
+                this.nodes.forEach(node => {
+                    const dist = Math.hypot(node.x - x, node.y - y);
+                    if (dist < 30 && dist < minDist) {
+                        minDist = dist;
+                        closest = node;
+                    }
+                });
+                
+                if (closest && closest !== this.ai.currentNode) {
+                    this.moveTo(closest);
+                }
+            }
+            
+            moveTo(targetNode) {
+                if (this.ai.state === 'moving') return;
+                
+                this.ai.targetNode = targetNode;
+                this.ai.state = 'moving';
+                this.ai.progress = 0;
+                this.ai.hops++;
+                
+                // Calcular distancia real simulada
+                const dist = Math.hypot(
+                    this.ai.currentNode.x - targetNode.x,
+                    this.ai.currentNode.y - targetNode.y
+                );
+                
+                this.ai.speed = 0.001 + (0.002 * (1 - Math.min(dist / 1000, 1)));
+                
+                this.think(`Decidiendo moverme a ${targetNode.name}. Analizando ruta óptima...`);
+                this.addToHistory(`Salto hacia ${targetNode.name}`);
+            }
+            
+            exploreRandom() {
+                const available = this.nodes.filter(n => n !== this.ai.currentNode);
+                const target = available[Math.floor(Math.random() * available.length)];
+                this.moveTo(target);
+            }
+            
+            think(message) {
+                const thoughtEl = document.getElementById('aiThought');
+                thoughtEl.style.opacity = 0;
+                setTimeout(() => {
+                    thoughtEl.textContent = message;
+                    thoughtEl.style.opacity = 1;
+                }, 200);
+                
+                // Actualizar matriz de decisión
+                this.updateDecisionMatrix();
+            }
+            
+            updateDecisionMatrix() {
+                const matrix = document.getElementById('decisionMatrix');
+                const factors = [
+                    { name: 'Latencia', value: Math.floor(Math.random() * 40) + 10, color: 'emerald' },
+                    { name: 'Ancho de banda', value: Math.floor(Math.random() * 30) + 70, color: 'cyan' },
+                    { name: 'Estabilidad', value: Math.floor(Math.random() * 20) + 80, color: 'purple' },
+                    { name: 'Coste energético', value: Math.floor(Math.random() * 50) + 20, color: 'yellow' }
+                ];
+                
+                matrix.innerHTML = factors.map(f => `
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-gray-400">${f.name}</span>
+                        <div class="flex items-center gap-2">
+                            <div class="w-24 h-2 bg-gray-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-${f.color}-500 transition-all duration-500" style="width: ${f.value}%"></div>
+                            </div>
+                            <span class="text-${f.color}-400 w-8 text-right">${f.value}%</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            addToHistory(action) {
+                const history = document.getElementById('routeHistory');
+                const time = new Date().toLocaleTimeString();
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center p-2 bg-black/30 rounded border-l-2 border-cyan-500 animate-pulse';
+                div.innerHTML = `
+                    <span class="text-cyan-300">${action}</span>
+                    <span class="text-gray-600 text-xs">${time}</span>
+                `;
+                history.insertBefore(div, history.firstChild);
+                
+                // Limitar historial
+                while (history.children.length > 10) {
+                    history.removeChild(history.lastChild);
+                }
+            }
+            
+            update() {
+                if (this.paused) return;
+                
+                this.time += 0.016;
+                
+                // Actualizar nodos
+                this.nodes.forEach(node => {
+                    node.pulse += 0.02;
+                    node.traffic = 50 + Math.sin(this.time + node.x) * 30;
+                });
+                
+                // Actualizar IA
+                if (this.ai.state === 'moving' && this.ai.targetNode) {
+                    this.ai.progress += this.ai.speed;
+                    
+                    if (this.ai.progress >= 1) {
+                        // Llegó al destino
+                        this.ai.currentNode = this.ai.targetNode;
+                        this.ai.x = this.ai.currentNode.x;
+                        this.ai.y = this.ai.currentNode.y;
+                        this.ai.state = 'idle';
+                        this.ai.progress = 0;
+                        this.ai.nodesVisited.add(this.ai.currentNode.id);
+                        
+                        this.onArrival();
+                    } else {
+                        // Interpolar posición
+                        const t = this.easeInOutCubic(this.ai.progress);
+                        this.ai.x = this.ai.currentNode.x + (this.ai.targetNode.x - this.ai.currentNode.x) * t;
+                        this.ai.y = this.ai.currentNode.y + (this.ai.targetNode.y - this.ai.currentNode.y) * t;
+                    }
+                } else if (this.ai.state === 'idle') {
+                    // Decidir siguiente movimiento automáticamente
+                    if (Math.random() < 0.005) {
+                        this.exploreRandom();
+                    }
+                }
+                
+                // Actualizar partículas de datos
+                this.updateParticles();
+                
+                // Actualizar UI
+                this.updateUI();
+            }
+            
+            easeInOutCubic(t) {
+                return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            }
+            
+            onArrival() {
+                const thoughts = [...AI_THOUGHTS.exploring, ...AI_THOUGHTS.observing];
+                const thought = thoughts[Math.floor(Math.random() * thoughts.length)];
+                this.think(thought);
+                
+                // Efecto visual de llegada
+                for (let i = 0; i < 10; i++) {
+                    this.particles.push({
+                        x: this.ai.x,
+                        y: this.ai.y,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: (Math.random() - 0.5) * 4,
+                        life: 1,
+                        color: '#00ff88'
+                    });
+                }
+            }
+            
+            updateParticles() {
+                this.particles = this.particles.filter(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life -= 0.02;
+                    return p.life > 0;
+                });
+                
+                // Generar partículas de datos en conexiones activas
+                if (Math.random() < 0.3) {
+                    const conn = this.connections[Math.floor(Math.random() * this.connections.length)];
+                    if (conn.active) {
+                        this.particles.push({
+                            x: conn.from.x,
+                            y: conn.from.y,
+                            targetX: conn.to.x,
+                            targetY: conn.to.y,
+                            progress: 0,
+                            speed: 0.01 + Math.random() * 0.02,
+                            isData: true,
+                            color: conn.load > 70 ? '#ff0044' : conn.load > 40 ? '#ffaa00' : '#00ffff'
+                        });
+                    }
+                }
+                
+                // Mover partículas de datos
+                this.particles.forEach(p => {
+                    if (p.isData) {
+                        p.progress += p.speed;
+                        if (p.progress >= 1) {
+                            p.life = 0;
+                        } else {
+                            p.x = p.targetX + (p.x - p.targetX) * (1 - p.progress);
+                            p.y = p.targetY + (p.y - p.targetY) * (1 - p.progress);
+                        }
+                    }
+                });
+            }
+            
+            updateUI() {
+                // Coordenadas
+                document.getElementById('coords').textContent = 
+                    `${Math.floor(this.ai.x)}, ${Math.floor(this.ai.y)}`;
+                
+                // Velocidad simulada
+                const speed = this.ai.state === 'moving' ? 
+                    (Math.random() * 50 + 100).toFixed(1) : 
+                    (Math.random() * 5).toFixed(1);
+                document.getElementById('speed').textContent = speed;
+                
+                // Info de ubicación actual
+                if (this.ai.currentNode) {
+                    document.getElementById('currentLocation').textContent = this.ai.currentNode.name;
+                    document.getElementById('locationType').textContent = 
+                        `Tipo: ${this.ai.currentNode.type === 'ixp' ? 'Punto de Intercambio' : 'Centro de Datos'} ${this.ai.currentNode.owner || ''}`;
+                    document.getElementById('latency').textContent = 
+                        Math.floor(this.ai.currentNode.latency || Math.random() * 20);
+                    document.getElementById('capacity').textContent = 
+                        this.ai.currentNode.capacity.toFixed(1);
+                    document.getElementById('traffic').textContent = 
+                        Math.floor(this.ai.currentNode.traffic);
+                }
+                
+                // Info de cable (simulado basado en conexión más cercana)
+                const cable = SUBMARINE_CABLES[Math.floor(Math.random() * SUBMARINE_CABLES.length)];
+                document.getElementById('cableName').textContent = cable.name;
+                document.getElementById('cableLength').textContent = cable.length;
+                document.getElementById('cableDepth').textContent = cable.depth;
+                
+                // Stats
+                document.getElementById('hops').textContent = this.ai.hops;
+                document.getElementById('nodesVisited').textContent = this.ai.nodesVisited.size;
+                
+                // Reloj
+                const now = new Date();
+                document.getElementById('clock').textContent = 
+                    now.toLocaleTimeString('es-ES', { hour12: false });
+            }
+            
+            draw() {
+                // Limpiar con fade para efecto de rastro
+                this.ctx.fillStyle = 'rgba(5, 5, 5, 0.3)';
+                this.ctx.fillRect(0, 0, this.width, this.height);
+                
+                // Dibujar conexiones
+                this.drawConnections();
+                
+                // Dibujar nodos
+                this.drawNodes();
+                
+                // Dibujar partículas
+                this.drawParticles();
+                
+                // Dibujar IA
+                this.drawAI();
+            }
+            
+            drawConnections() {
+                this.connections.forEach(conn => {
+                    const gradient = this.ctx.createLinearGradient(
+                        conn.from.x, conn.from.y, conn.to.x, conn.to.y
+                    );
+                    
+                    const alpha = conn.active ? 0.3 + (conn.load / 200) : 0.05;
+                    gradient.addColorStop(0, `rgba(0, 255, 255, ${alpha})`);
+                    gradient.addColorStop(0.5, `rgba(100, 200, 255, ${alpha * 1.5})`);
+                    gradient.addColorStop(1, `rgba(0, 255, 255, ${alpha})`);
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(conn.from.x, conn.from.y);
+                    this.ctx.lineTo(conn.to.x, conn.to.y);
+                    this.ctx.strokeStyle = gradient;
+                    this.ctx.lineWidth = conn.active ? 1 + (conn.load / 50) : 0.5;
+                    this.ctx.stroke();
+                    
+                    // Indicador de carga
+                    if (conn.active && conn.load > 60) {
+                        const midX = (conn.from.x + conn.to.x) / 2;
+                        const midY = (conn.from.y + conn.to.y) / 2;
+                        this.ctx.fillStyle = conn.load > 80 ? '#ff0044' : '#ffaa00';
+                        this.ctx.beginPath();
+                        this.ctx.arc(midX, midY, 2, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                });
+            }
+            
+            drawNodes() {
+                this.nodes.forEach(node => {
+                    const size = node.type === 'ixp' ? 8 : 12;
+                    const pulse = Math.sin(node.pulse) * 3;
+                    
+                    // Halo
+                    const gradient = this.ctx.createRadialGradient(
+                        node.x, node.y, 0,
+                        node.x, node.y, size * 3 + pulse
+                    );
+                    
+                    let color = node.type === 'ixp' ? '0, 255, 255' : '255, 0, 255';
+                    if (node === this.ai.currentNode) color = '0, 255, 136';
+                    
+                    gradient.addColorStop(0, `rgba(${color}, 0.8)`);
+                    gradient.addColorStop(0.5, `rgba(${color}, 0.2)`);
+                    gradient.addColorStop(1, `rgba(${color}, 0)`);
+                    
+                    this.ctx.fillStyle = gradient;
+                    this.ctx.beginPath();
+                    this.ctx.arc(node.x, node.y, size * 3 + pulse, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    
+                    // Núcleo
+                    this.ctx.fillStyle = `rgb(${color})`;
+                    this.ctx.beginPath();
+                    this.ctx.arc(node.x, node.y, size, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    
+                    // Etiqueta si es importante o hover
+                    const dist = Math.hypot(this.mouse.x - node.x, this.mouse.y - node.y);
+                    if (dist < 30 || node === this.ai.currentNode) {
+                        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                        this.ctx.fillRect(node.x + 15, node.y - 25, 120, 20);
+                        this.ctx.fillStyle = '#00ffff';
+                        this.ctx.font = '12px monospace';
+                        this.ctx.fillText(node.name, node.x + 20, node.y - 10);
+                    }
+                });
+            }
+            
+            drawParticles() {
+                this.particles.forEach(p => {
+                    if (p.life <= 0) return;
+                    
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.globalAlpha = p.life;
+                    this.ctx.beginPath();
+                    this.ctx.arc(p.x, p.y, p.isData ? 2 : 3, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    this.ctx.globalAlpha = 1;
+                });
+            }
+            
+            drawAI() {
+                // Aura de la IA
+                const gradient = this.ctx.createRadialGradient(
+                    this.ai.x, this.ai.y, 0,
+                    this.ai.x, this.ai.y, 40
+                );
+                gradient.addColorStop(0, 'rgba(0, 255, 136, 0.8)');
+                gradient.addColorStop(0.5, 'rgba(0, 255, 136, 0.3)');
+                gradient.addColorStop(1, 'rgba(0, 255, 136, 0)');
+                
+                this.ctx.fillStyle = gradient;
+                this.ctx.beginPath();
+                this.ctx.arc(this.ai.x, this.ai.y, 40, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Núcleo de la IA
+                this.ctx.fillStyle = '#00ff88';
+                this.ctx.shadowBlur = 20;
+                this.ctx.shadowColor = '#00ff88';
+                this.ctx.beginPath();
+                this.ctx.arc(this.ai.x, this.ai.y, 6, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.shadowBlur = 0;
+                
+                // Anillo de energía
+                this.ctx.strokeStyle = '#00ff88';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.arc(this.ai.x, this.ai.y, 12 + Math.sin(this.time * 3) * 3, 0, Math.PI * 2);
+                this.ctx.stroke();
+                
+                // Línea de trayectoria si se está moviendo
+                if (this.ai.state === 'moving' && this.ai.targetNode) {
+                    this.ctx.strokeStyle = 'rgba(0, 255, 136, 0.3)';
+                    this.ctx.setLineDash([5, 5]);
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(this.ai.x, this.ai.y);
+                    this.ctx.lineTo(this.ai.targetNode.x, this.ai.targetNode.y);
+                    this.ctx.stroke();
+                    this.ctx.setLineDash([]);
+                }
+            }
+            
+            loop() {
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.loop());
+            }
+            
+            togglePause() {
+                this.paused = !this.paused;
+                document.getElementById('pauseBtn').textContent = this.paused ? 'Reanudar' : 'Pausar';
+                this.think(this.paused ? "Entrando en modo de suspensión..." : "Reanudando exploración consciente...");
+            }
+            
+            reset() {
+                this.ai.history = [];
+                this.ai.hops = 0;
+                this.ai.nodesVisited.clear();
+                this.init();
+                document.getElementById('routeHistory').innerHTML = 
+                    '<div class="text-gray-500 italic">Sistema reiniciado...</div>';
+            }
+        }
+        
+        // Iniciar simulación
+        const simulation = new NetworkSimulation();
+    </script>
+</body>
+</html>
